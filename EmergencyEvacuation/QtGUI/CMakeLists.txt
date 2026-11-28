@@ -13,6 +13,7 @@ qt_add_executable(FireScape
     mainwindow.ui
     mapwidget.h 
     mapwidget.cpp
+    Persistence.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../../Building.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../../Location.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../../Room.h
