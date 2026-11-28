@@ -15,6 +15,12 @@ public:
     void setRoute(const std::vector<int>& route);
     void setExitBlocked(int exitId, bool blocked);
     bool isExitBlocked(int exitId) const;
+    
+    // getters for emergency state - (save data)
+    const std::set<int>& getBlockedHallways() const;
+    const std::set<int>& getBlockedExits() const;
+    int getSelectedRoom() const;
+
 protected:
     void paintEvent(QPaintEvent *event) override;
 
