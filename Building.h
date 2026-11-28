@@ -4,6 +4,7 @@
 #include "Room.h"
 #include "Exit.h"
 #include "Hallway.h"
+#include "Location.h"
 
 // building stores rooms, exits, and hallways
 class Building {
