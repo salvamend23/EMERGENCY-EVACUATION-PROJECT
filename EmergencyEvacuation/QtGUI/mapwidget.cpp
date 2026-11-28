@@ -55,6 +55,21 @@ bool MapWidget::isExitBlocked(int exitId) const
     return blockedExits.count(exitId) > 0;
 }
 
+const std::set<int>& MapWidget::getBlockedHallways() const
+{
+    return blockedHallways;
+}
+
+const std::set<int>& MapWidget::getBlockedExits() const
+{
+    return blockedExits;
+}
+
+int MapWidget::getSelectedRoom() const
+{
+    return selectedRoomId;
+}
+
 void MapWidget::setSelectedRoom(int roomId)
 {
     selectedRoomId = roomId;
@@ -349,10 +364,10 @@ void MapWidget::paintEvent(QPaintEvent *event)
 
 
     // HALLWAYS
-    drawHallway(160, 125, 470, 65, "Hallway 1", 101);
-    drawHallway(160, 190, 70, 200, "Hallway 4", 104);
-    drawHallway(560, 190, 70, 200, "Hallway 2", 102);
-    drawHallway(160, 390, 470, 65, "Hallway 3", 103);
+    drawHallway(160, 125, 470, 65, "Hallway 101", 101);
+    drawHallway(160, 190, 70, 200, "Hallway 104", 104);
+    drawHallway(560, 190, 70, 200, "Hallway 102", 102);
+    drawHallway(160, 390, 470, 65, "Hallway 103", 103);
 
     // ROOMS
 
@@ -494,7 +509,7 @@ void MapWidget::paintEvent(QPaintEvent *event)
     painter.drawRoundedRect(370, 114, 54, 22, 4, 4);
     painter.setPen(QColor(200, 35, 35));
     painter.drawText(QRect(370, 114, 54, 22),
-                     Qt::AlignCenter, "EXIT 1");
+                     Qt::AlignCenter, "EXIT 201");
 
     if (isExitBlocked(201))
     {
@@ -532,7 +547,7 @@ void MapWidget::paintEvent(QPaintEvent *event)
     painter.drawRoundedRect(370, 444, 54, 22, 4, 4);
     painter.setPen(QColor(200, 35, 35));
     painter.drawText(QRect(370, 444, 54, 22),
-                     Qt::AlignCenter, "EXIT 2");
+                     Qt::AlignCenter, "EXIT 202");
     if (isExitBlocked(202))
     {
         painter.setPen(Qt::NoPen);
