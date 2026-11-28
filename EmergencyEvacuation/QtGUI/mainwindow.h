@@ -26,6 +26,7 @@ private slots:
     void onBlockHallwayClicked();
     void onCompareExitsClicked();
     void onBlockExitClicked();
+    void onUsedEmergenciesClicked();
 
 private:
     Ui::MainWindow *ui;
