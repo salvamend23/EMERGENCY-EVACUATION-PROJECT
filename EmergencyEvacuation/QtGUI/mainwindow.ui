@@ -326,7 +326,7 @@ QPushButton:hover {
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="pushButton">
+      <widget class="QPushButton" name="usedEmergenciesButton">
        <property name="styleSheet">
         <string notr="true">background-color: #7E57C2;
 color: white;
