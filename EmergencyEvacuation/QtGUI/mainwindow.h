@@ -1,5 +1,7 @@
 #pragma once
 #include <QMainWindow>
+#include <vector>
+#include <QVariant>
 #include "Building.h"
 #include "mapwidget.h"
 #include "Pathfinder.h"
@@ -34,4 +36,22 @@ private:
     MapWidget *mapWidget;
     Pathfinder pathfinder;
     void updateStatus(const QString& message);
+    QString formatRoute(const std::vector<int>& route);
+    QString formatRoute(const path_results& result);
+    // formats a collection of items into a readable sequence
+    template <typename T>
+    QString formatList(const std::vector<T>& items)
+    {
+        QString text;
+
+        for (size_t i = 0; i < items.size(); i++)
+        {
+            text += QVariant::fromValue(items[i]).toString();
+
+            if (i + 1 < items.size())
+                text += " -> ";
+        }
+
+        return text;
+    }
 };
