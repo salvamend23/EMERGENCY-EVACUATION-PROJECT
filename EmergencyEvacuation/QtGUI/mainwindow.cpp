@@ -2,134 +2,14 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "mapwidget.h"
+#include "Persistence.h"
 #include <QVBoxLayout>
 #include <QMessageBox>
-
-// libraries for file handling and data storage
-#include <fstream>
 #include <vector>
 #include <set>
-
-// stores the information about a previously simulated emergency
-// each record contains the starting room and the blocked location
-struct emergency_record {
-    int startRoomId;
-    int blockedLocationId;
-};
-
-// appends a new emergency record to emergencies.txt
-// it preserves previously recorded emergencies
-void save_emergency(int startRoomId, int blockedLocationId)
-{
-    std::ofstream file("emergencies.txt", std::ios::app);
-
-    if (!file.is_open()) {
-        return;
-    }
-
-    file << startRoomId << " " << blockedLocationId << std::endl;
-    file.close();
-}
-
-// reads the saved emergency records from the file and returns them in a vector
-std::vector<emergency_record> load_emergencies()
-{
-    std::vector<emergency_record> emergencies;
-
-    std::ifstream file("emergencies.txt");
-
-    if (!file.is_open()) {
-        return emergencies;
-    }
-
-    emergency_record emergency;
-
-    while (file >> emergency.startRoomId >> emergency.blockedLocationId) {
-        emergencies.push_back(emergency);
-    }
-
-    file.close();
-
-    return emergencies;
-}
-
-// stores the map information that must be restored when the application is reopened
-struct map_state {
-    int selectedRoomId = 1;
-    std::set<int> blockedHallways;
-    std::set<int> blockedExits;
-};
-
-// saves the selected room and all currently blocked hallways and exits to map_state.txt
-void save_map_state(int selectedRoomId,
-    const std::set<int>& blockedHallways,
-    const std::set<int>& blockedExits)
-{
-    std::ofstream file("map_state.txt");
-
-    if (!file.is_open())
-        return;
-
-    file << selectedRoomId << '\n';
-
-    file << blockedHallways.size() << '\n';
-    for (int id : blockedHallways)
-        file << id << '\n';
-
-    file << blockedExits.size() << '\n';
-    for (int id : blockedExits)
-        file << id << '\n';
-}
-
-// loads and validates the saved map information
-// temporary sets are used so the current state is only updated after all saved values have been read successfully
-bool load_map_state(map_state& state)
-{
-    std::ifstream file("map_state.txt");
-
-    if (!file.is_open())
-        return false;
-
-    int roomId;
-    int hallwayCount;
-    int exitCount;
-
-    if (!(file >> roomId) || roomId < 1 || roomId > 12)
-        return false;
-
-    if (!(file >> hallwayCount) || hallwayCount < 0 || hallwayCount > 4)
-        return false;
-
-    std::set<int> hallways;
-    std::set<int> exits;
-
-    for (int i = 0; i < hallwayCount; i++)
-    {
-        int id;
-        if (!(file >> id) || id < 101 || id > 104)
-            return false;
-
-        hallways.insert(id);
-    }
-
-    if (!(file >> exitCount) || exitCount < 0 || exitCount > 2)
-        return false;
-
-    for (int i = 0; i < exitCount; i++)
-    {
-        int id;
-        if (!(file >> id) || id < 201 || id > 202)
-            return false;
-
-        exits.insert(id);
-    }
-
-    state.selectedRoomId = roomId;
-    state.blockedHallways = hallways;
-    state.blockedExits = exits;
-
-    return true;
-}
+#include <QDialog>
+#include <QTextEdit>
+#include <QDialogButtonBox>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -163,11 +43,15 @@ MainWindow::MainWindow(QWidget *parent)
             hallwayId = 104;
 
         pathfinder.addconnections(roomId, hallwayId, 10.0);
+        building.addRoom(Room(roomId, "Room " + std::to_string(roomId)));
     }
 
     // connects Exit 201 to Hallway 101 and Exit 202 to Hallway 103
     pathfinder.addconnections(101, 201, 3.0);
     pathfinder.addconnections(103, 202, 3.0);
+
+    building.addExit(Exit(201, "Exit 201"));
+    building.addExit(Exit(202, "Exit 202"));
     
     // associates each dropdown item with its actual hallway or exit ID
     ui->hallwayComboBox->setItemData(0, 101);
@@ -215,35 +99,48 @@ MainWindow::MainWindow(QWidget *parent)
     // attempts to restore the previously saved map configuration when the application starts
     map_state savedState;
 
-    if (load_map_state(savedState))
+    try
     {
-        ui->findRouteButton_2->setCurrentIndex(savedState.selectedRoomId - 1);
+        if (load_map_state(savedState))
+        {
+            ui->findRouteButton_2->setCurrentIndex(savedState.selectedRoomId - 1);
 
-        // restores the blocked hallways and exits in the map widget
-        for (int hallwayId : savedState.blockedHallways)
-            mapWidget->setHallwayBlocked(hallwayId, true);
+            // restores the blocked hallways and exits in the map widget
+            for (int hallwayId : savedState.blockedHallways)
+                mapWidget->setHallwayBlocked(hallwayId, true);
 
-        for (int exitId : savedState.blockedExits)
-            mapWidget->setExitBlocked(exitId, true);
+            for (int exitId : savedState.blockedExits)
+                mapWidget->setExitBlocked(exitId, true);
 
-        // restores the selected room on the map
-        mapWidget->setSelectedRoom(savedState.selectedRoomId);
+            // restores the selected room on the map
+            mapWidget->setSelectedRoom(savedState.selectedRoomId);
 
-        // recalculates the evacuation route using the restored room and blocked locations
-        path_results results = pathfinder.calculate_distances(
-            savedState.selectedRoomId,
-            -1,
-            -1,
-            savedState.blockedExits,
-            savedState.blockedHallways
+            // recalculates the evacuation route using the restored room and blocked locations
+            path_results results = pathfinder.calculate_distances(
+                savedState.selectedRoomId,
+                -1,
+                -1,
+                savedState.blockedExits,
+                savedState.blockedHallways
+            );
+
+            // displays the restored route if one is available
+            // otherwise, clears the route from the map
+            if (results.found)
+                mapWidget->setRoute(results.route);
+            else
+                mapWidget->setRoute({});
+        }
+    }
+    catch (const std::runtime_error& e)
+    {
+        updateStatus("Saved Data Error");
+
+        QMessageBox::warning(
+            this,
+            "Saved Data Error",
+            QString::fromUtf8(e.what())
         );
-
-        // displays the restored route if one is available
-        // otherwise, clears the route from the map.
-        if (results.found)
-            mapWidget->setRoute(results.route);
-        else
-            mapWidget->setRoute({});
     }
     // save selected room whenever it changes
     connect(ui->findRouteButton_2,
@@ -251,11 +148,22 @@ MainWindow::MainWindow(QWidget *parent)
         this,
         [this](int index)
         {
-            save_map_state(
-                index + 1,
-                mapWidget->getBlockedHallways(),
-                mapWidget->getBlockedExits()
-            );
+            try
+            {
+                save_map_state(
+                    index + 1,
+                    mapWidget->getBlockedHallways(),
+                    mapWidget->getBlockedExits()
+                );
+            }
+            catch (const std::runtime_error& e)
+            {
+                QMessageBox::warning(
+                    this,
+                    "Save Error",
+                    QString::fromUtf8(e.what())
+                );
+            }
         });
 }
 
@@ -263,6 +171,61 @@ MainWindow::MainWindow(QWidget *parent)
 void MainWindow::updateStatus(const QString& message)
 {
     ui->statusLabel->setText("Status: " + message);
+}
+
+// formats the sequence of locations in an evacuation route
+QString MainWindow::formatRoute(const std::vector<int>& route)
+{
+    std::vector<QString> routeLabels;
+
+    for (size_t i = 0; i < route.size(); i++)
+    {
+        int id = route[i];
+
+        const Location* location = nullptr;
+
+        for (const Room& room : building.getRooms())
+        {
+            if (room.getId() == id)
+            {
+                location = &room;
+                break;
+            }
+        }
+
+        for (const Exit& exit : building.getExits())
+        {
+            if (exit.getId() == id)
+            {
+                location = &exit;
+                break;
+            }
+        }
+
+        if (location != nullptr)
+        {
+            routeLabels.push_back(
+                QString::fromStdString(location->getLocationType())
+                + " " + QString::number(id)
+            );
+        }
+        else
+        {
+            routeLabels.push_back("Hallway " + QString::number(id));
+        }
+    }
+
+    return formatList(routeLabels);
+}
+
+// formats the complete evacuation result
+QString MainWindow::formatRoute(const path_results& result)
+{
+    return "Nearest Exit: Exit " + QString::number(result.exitid)
+        + "\nRoute: " + formatRoute(result.route)
+        + "\nRoute IDs: " + formatList(result.route)
+        + "\nTotal Distance: "
+        + QString::number(result.total_distance) + " meters";
 }
 
 // handles the Find Route button
@@ -326,25 +289,10 @@ void MainWindow::onFindRouteClicked()
     // updates the status label in the main window to provide feedback about the current application state
     updateStatus("Route Found");
     
-    // converts the route's room, hallway, and exit IDs
-    // into a readable sequence for the result message
-    QString routeText;
+    // formats and displays the complete evacuation result
+    QString message = formatRoute(results);
 
-    for (size_t i = 0; i < results.route.size(); i++)
-    {
-        routeText += QString::number(results.route[i]);
-
-        if (i < results.route.size() - 1)
-            routeText += " -> ";
-    }
-
-    QString message =
-        "Nearest Exit: Exit " + QString::number(results.exitid)
-        + "\nRoute: " + routeText
-        + "\nTotal Distance: "
-        + QString::number(results.total_distance) + " meters";
-
-    QMessageBox::information(this, "Evacuation Route",message);
+    QMessageBox::information(this, "Evacuation Route", message);
 }
 
 // handles the hallway blocking button
@@ -367,16 +315,38 @@ void MainWindow::onBlockHallwayClicked()
     int selectedRoomId = ui->findRouteButton_2->currentIndex() + 1;
 
     // saves the updated map configuration
-    save_map_state(
-        selectedRoomId,
-        mapWidget->getBlockedHallways(),
-        mapWidget->getBlockedExits()
-    );
+    try
+    {
+        save_map_state(
+            selectedRoomId,
+            mapWidget->getBlockedHallways(),
+            mapWidget->getBlockedExits()
+        );
+    }
+    catch (const std::runtime_error& e)
+    {
+        QMessageBox::warning(
+            this,
+            "Save Error",
+            QString::fromUtf8(e.what())
+        );
+    }
 
     // records the emergency only when a hallway becomes blocked
     if (!currentlyBlocked)
     {
-        save_emergency(selectedRoomId, selectedHallwayId);
+        try
+        {
+            save_emergency(selectedRoomId, selectedHallwayId);
+        }
+        catch (const std::runtime_error& e)
+        {
+            QMessageBox::warning(
+                this,
+                "Save Error",
+                QString::fromUtf8(e.what())
+            );
+        }
     }
     
     // updates the application status
@@ -424,16 +394,38 @@ void MainWindow::onBlockExitClicked()
     int selectedRoomId = ui->findRouteButton_2->currentIndex() + 1;
 
     // saves the updated map configuration
-    save_map_state(
-        selectedRoomId,
-        mapWidget->getBlockedHallways(),
-        mapWidget->getBlockedExits()
-    );
+    try
+    {
+        save_map_state(
+            selectedRoomId,
+            mapWidget->getBlockedHallways(),
+            mapWidget->getBlockedExits()
+        );
+    }
+    catch (const std::runtime_error& e)
+    {
+        QMessageBox::warning(
+            this,
+            "Save Error",
+            QString::fromUtf8(e.what())
+        );
+    }
 
     // records the emergency only when an exit becomes blocked
     if (!currentlyBlocked)
     {
-        save_emergency(selectedRoomId, selectedExitId);
+        try
+        {
+            save_emergency(selectedRoomId, selectedExitId);
+        }
+        catch (const std::runtime_error& e)
+        {
+            QMessageBox::warning(
+                this,
+                "Save Error",
+                QString::fromUtf8(e.what())
+            );
+        }
     }
     
     // updates the application status
@@ -561,12 +553,28 @@ void MainWindow::onUsedEmergenciesClicked()
         message += "\n\n";
     }
 
-    // displays the saved emergency records to the user
-    QMessageBox::information(
-        this,
-        "Used Emergencies",
-        message
-    );
+    // displays the saved emergency records in a scrollable dialog
+    QDialog dialog(this);
+    dialog.setWindowTitle("Used Emergencies");
+    dialog.resize(450, 500);
+
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+
+    QTextEdit* history = new QTextEdit(&dialog);
+    history->setReadOnly(true);
+    history->setPlainText(message);
+
+    layout->addWidget(history);
+
+    QDialogButtonBox* buttons =
+        new QDialogButtonBox(QDialogButtonBox::Ok, &dialog);
+
+    connect(buttons, &QDialogButtonBox::accepted,
+        &dialog, &QDialog::accept);
+
+    layout->addWidget(buttons);
+
+    dialog.exec();
 }
 
 // releases the memory allocated for the MainWindow UI
