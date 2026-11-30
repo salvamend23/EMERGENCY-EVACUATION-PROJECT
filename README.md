@@ -1,57 +1,82 @@
-# EMERGENCY-EVACUATION-PROJECT
-Pathfinder to an emergency
+## FireScape - Emergency Evacuation Simulator
 
-FireScape - Emergency Evacuation Simulator
+## Project Overview
+- FireScape is a C++ application designed to help building administrators and campus safety managers simulate emergency evacuation scenarios within a simplified building.
+- The application combines pathfinding algorithms with an interactive Qt graphical user interface to calculate and visualize available evacuation routes.
 
-Project Description
-- FireScape is a C++ application designed to help users identify evacuation routes in a simplified building. The project models rooms, emergency exits, and hallways and is intended to support route finding, blocked-hallway scenarios, and exit comparisons.
-
-Current Implementation
-The initial class structure includes:
-- Location.h: Abstract base class for building locations.
-- Room.h: Represents a room.
-- Exit.h: Represents an emergency exit and its availability.
-- Hallway.h: Represents a connection between two locations.
-- Building.h: Stores rooms, exits, and hallways.
-- main.cpp: Console driver for testing the initial classes.
-Route planning, file persistence, and the Qt graphical interface are planned features unless otherwise implemented.
-
-Development Environment
-- Operating System: Windows 10/11
-- C++ Standard: C++20
-
-Repository Structure
-- The repository contains the initial class headers, the console driver, and this README.
-
-Team
+## Team Members
 - Julia Pires
 - Salvador Mendoza
-- Team Name: FireScape
 
+## Core User Tasks
+1. Find Evacuation Route: Calculate and display the shortest available evacuation route from a selected room.
+2. Block or Unblock Locations: Simulate emergency conditions by blocking or unblocking hallways and exits.
+3. Compare Exits: Compare the distance and availability of two emergency exits.
 
-HALL1 = 101
-hal2 = 102
-hall3 = 103
-hall4 = 104
+## Additional Features
+- Automatic saving and restoration of the selected room and blocked locations.
+- Emergency history recording.
+- Input validation and error handling.
+- Visual representation of evacuation routes and blocked locations.
+- Runtime polymorphism, function overloading, and generic programming.
 
-exit1 = 201
-exit2 = 202
+## Development Environment
+- Operating System: Windows 10/11
+- IDE: Visual Studio Community 2022
+- Compiler: Microsoft Visual C++ (MSVC)
+- C++ Standard: C++20
+- GUI Framework: Qt 6.12.0 Widgets
+- Build System: CMake 3.19 or later
+- Architecture: x64
 
-rooms: {1,2,3,4,5,6,7,8,9,10,11,12}
+## Project Structure (files and responsibilities)
+- Location.h: Abstract base class for building locations.
+- Room.h: Represents rooms.
+- Exit.h: Represents emergency exits.
+- Hallway.h: Represents hallway connections.
+- Building.h: Stores rooms, exits, and hallways.
+- Pathfinder.h: Calculates and compares evacuation routes.
+- Main.cpp: Console-based testing of application logic.
+- main.cpp (QtGUI): Initializes the Qt application.
+- mainwindow.h/mainwindow.cpp: Handles user interaction and application integration.
+- mainwindow.ui: Defines the graphical interface.
+- mapwidget.h/mapwidget.cpp: Displays the building map and evacuation routes.
+- Persistence.h: Handles data saving, loading, and validation.
+- CMakeLists.txt: Defines the GUI build configuration.
 
-vector<room> rooms; contains all the information of the objects so we can take all the data in order
+## Dependencies
+- Visual Studio Community 2022 with Desktop Development with C++.
+- Qt 6.12.0 MSVC 2022 64-bit kit.
+- Qt Core and Widgets modules.
+- CMake 3.19 or later.
 
-vector<int> connections; THIS VECTOR CONTAINS WICH ROOMS ARE CONNECTED TO EACH HALLS
+## Build and Run Instructions
+1. Clone or download this repository.
+2. Open the EmergencyEvacuation/QtGUI folder in Visual Studio Community 2022 using File > Open > Folder.
+3. Configure CMake to locate the installed Qt 6.12.0 MSVC 2022 64-bit kit.
+4. Select the x64 build configuration.
+5. Allow CMake to configure the project.
+6. Build the FireScape target.
+7. Select FireScape.exe as the startup target.
+8. Run the application using Start Without Debugging (Ctrl+F5).
 
-Hallx........ This vectors specify into what rooms each hall is conencted
+## Sample Data
+The application uses a fictional building layout containing:
+- 12 rooms (IDs 1–12).
+- 4 hallways (IDs 101–104).
+- 2 emergency exits (IDs 201 and 202).
+- Predefined connections and simulated distances.
 
-HallxConnections.... This type of vectors check wich halls a hall is connected to
+## Data Persistence
+The application uses two text files:
+- map_state.txt: Stores the selected room and blocked hallway and exit IDs.
+- emergencies.txt: Records simulated emergency situations.
+The files are stored in the application's working directory.
 
-
-hallways OBJECT:::::
-hallconnections vector will be for each jall object created, this will provide a vector for each individual hall object were we will store the roomIDs 
-addhallconnections:::::: this wilkl allow us to put the room ids inside each hall object, this means we will have the information on were each hall has connections to what room.
-
-
-EXITCLASS::::
-the bool will intervene to determine wether the exit is open or closed
+## Known Limitations
+- The application supports one predefined building layout.
+- Emergency conditions are selected manually by the user.
+- Distances and emergency conditions are simulated.
+- Route recalculation requires the user to click Find Route after changing blocked locations.
+- The application does not use real-time emergency or sensor data.
+- The application is intended for simulation and educational purposes, not real-world emergency navigation.
