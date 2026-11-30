@@ -80,3 +80,8 @@ The files are stored in the application's working directory.
 - Route recalculation requires the user to click Find Route after changing blocked locations.
 - The application does not use real-time emergency or sensor data.
 - The application is intended for simulation and educational purposes, not real-world emergency navigation.
+
+## Academic Integrity, AI Use, and Collaboration
+- Julia Pires: Used ChatGPT for initial guidance on setting up the Qt GUI.
+- Salvador Mendoza: No AI used.
+Both team members collaborated on project planning, implementation, integration, testing, and technical reviews. Individual technical contributions are documented through GitHub commits and checkpoint records.
